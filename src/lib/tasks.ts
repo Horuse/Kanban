@@ -1,0 +1,45 @@
+import { DIFFICULTIES, PRIORITIES, type Task, type TaskPatch, type Todo } from "./types";
+
+export const LOCAL_PREFIX = "local-";
+
+const OPEN_STATUSES = ["todo", "in-progress", "review"] as const;
+const TAGS = ["frontend", "backend", "design", "bug", "docs", "research"];
+
+export function taskFromTodo(todo: Todo): Task {
+    return {
+        id: String(todo.id),
+        title: todo.todo,
+        userId: todo.userId > 0 ? todo.userId : null,
+        status: todo.completed ? "done" : OPEN_STATUSES[todo.id % 3],
+        priority: PRIORITIES[todo.id % 4],
+        difficulty: DIFFICULTIES[todo.id % 3],
+        tags: [TAGS[todo.id % 6]],
+        dueDate: todo.id % 3 === 0 ? `2026-12-${10 + (todo.id % 20)}` : null,
+        description: "",
+        local: false,
+    };
+}
+
+export function buildTasks(
+    todos: Todo[],
+    overrides: Record<string, TaskPatch>,
+    created: Task[],
+    removed: string[],
+): Task[] {
+    const fromServer = todos
+        .map((todo) => ({ ...taskFromTodo(todo), ...overrides[todo.id] }))
+        .filter((task) => !removed.includes(task.id));
+    return [...created, ...fromServer];
+}
+
+export function formatDate(iso: string) {
+    return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+export function isOverdue(task: Task) {
+    return task.dueDate !== null && task.status !== "done" && task.dueDate < today();
+}
+
+function today() {
+    return new Date().toISOString().slice(0, 10);
+}
