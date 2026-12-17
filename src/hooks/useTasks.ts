@@ -18,6 +18,20 @@ export function useUserMap() {
     return useMemo(() => new Map((data ?? []).map((user) => [user.id, user])), [data]);
 }
 
+export function useAssigneeOptions() {
+    const { data = [] } = useUsers();
+    return useMemo(
+        () => [
+            { value: "none", label: "Unassigned" },
+            ...data.map((user) => ({
+                value: String(user.id),
+                label: `${user.firstName} ${user.lastName}`,
+            })),
+        ],
+        [data],
+    );
+}
+
 export function useTasks() {
     const query = useQuery({
         queryKey: ["todos", "list"],

@@ -2,24 +2,21 @@
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { useUpdateTask, useUsers } from "@/hooks/useTasks";
+import { OptionSelect } from "@/components/OptionSelect";
+import { useAssigneeOptions, useUpdateTask } from "@/hooks/useTasks";
 import {
+    DIFFICULTY_OPTIONS,
     isDifficulty,
     isPriority,
     isStatus,
-    DIFFICULTIES,
-    DIFFICULTY_LABELS,
-    PRIORITIES,
-    PRIORITY_LABELS,
-    STATUS_LABELS,
-    STATUSES,
+    PRIORITY_OPTIONS,
+    STATUS_OPTIONS,
     type Task,
     type TaskPatch,
 } from "@/lib/types";
 
 export function TaskSettings({ task }: { task: Task }) {
-    const { data: users = [] } = useUsers();
+    const assignees = useAssigneeOptions();
     const update = useUpdateTask();
 
     function change(patch: TaskPatch) {
@@ -30,43 +27,24 @@ export function TaskSettings({ task }: { task: Task }) {
         <aside aria-label="Task properties" className="grid content-start gap-4">
             <div className="grid gap-1.5">
                 <Label htmlFor="status">Status</Label>
-                <NativeSelect
+                <OptionSelect
                     id="status"
-                    className="w-full"
                     value={task.status}
-                    onChange={(event) => {
-                        if (isStatus(event.target.value)) {
-                            change({ status: event.target.value });
-                        }
-                    }}
-                >
-                    {STATUSES.map((status) => (
-                        <NativeSelectOption key={status} value={status}>
-                            {STATUS_LABELS[status]}
-                        </NativeSelectOption>
-                    ))}
-                </NativeSelect>
+                    options={STATUS_OPTIONS}
+                    onChange={(value) => isStatus(value) && change({ status: value })}
+                />
             </div>
 
             <div className="grid gap-1.5">
                 <Label htmlFor="assignee">Assignee</Label>
-                <NativeSelect
+                <OptionSelect
                     id="assignee"
-                    className="w-full"
-                    value={task.userId ?? ""}
-                    onChange={(event) =>
-                        change({
-                            userId: event.target.value === "" ? null : Number(event.target.value),
-                        })
+                    value={task.userId === null ? "none" : String(task.userId)}
+                    options={assignees}
+                    onChange={(value) =>
+                        change({ userId: value === "none" ? null : Number(value) })
                     }
-                >
-                    <NativeSelectOption value="">Unassigned</NativeSelectOption>
-                    {users.map((user) => (
-                        <NativeSelectOption key={user.id} value={user.id}>
-                            {user.firstName} {user.lastName}
-                        </NativeSelectOption>
-                    ))}
-                </NativeSelect>
+                />
             </div>
 
             <div className="grid gap-1.5">
@@ -98,42 +76,22 @@ export function TaskSettings({ task }: { task: Task }) {
 
             <div className="grid gap-1.5">
                 <Label htmlFor="priority">Priority</Label>
-                <NativeSelect
+                <OptionSelect
                     id="priority"
-                    className="w-full"
                     value={task.priority}
-                    onChange={(event) => {
-                        if (isPriority(event.target.value)) {
-                            change({ priority: event.target.value });
-                        }
-                    }}
-                >
-                    {PRIORITIES.map((priority) => (
-                        <NativeSelectOption key={priority} value={priority}>
-                            {PRIORITY_LABELS[priority]}
-                        </NativeSelectOption>
-                    ))}
-                </NativeSelect>
+                    options={PRIORITY_OPTIONS}
+                    onChange={(value) => isPriority(value) && change({ priority: value })}
+                />
             </div>
 
             <div className="grid gap-1.5">
                 <Label htmlFor="difficulty">Difficulty</Label>
-                <NativeSelect
+                <OptionSelect
                     id="difficulty"
-                    className="w-full"
                     value={task.difficulty}
-                    onChange={(event) => {
-                        if (isDifficulty(event.target.value)) {
-                            change({ difficulty: event.target.value });
-                        }
-                    }}
-                >
-                    {DIFFICULTIES.map((difficulty) => (
-                        <NativeSelectOption key={difficulty} value={difficulty}>
-                            {DIFFICULTY_LABELS[difficulty]}
-                        </NativeSelectOption>
-                    ))}
-                </NativeSelect>
+                    options={DIFFICULTY_OPTIONS}
+                    onChange={(value) => isDifficulty(value) && change({ difficulty: value })}
+                />
             </div>
 
             {update.isError && (

@@ -63,6 +63,16 @@ export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
     hard: "Hard",
 };
 
+export const STATUS_OPTIONS = STATUSES.map((value) => ({ value, label: STATUS_LABELS[value] }));
+export const PRIORITY_OPTIONS = PRIORITIES.map((value) => ({
+    value,
+    label: PRIORITY_LABELS[value],
+}));
+export const DIFFICULTY_OPTIONS = DIFFICULTIES.map((value) => ({
+    value,
+    label: DIFFICULTY_LABELS[value],
+}));
+
 function isOneOf<T extends string>(values: readonly T[], value: string): value is T {
     return values.some((item) => item === value);
 }

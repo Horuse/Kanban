@@ -1,19 +1,19 @@
 "use client";
 
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { useCreateTask, useUpdateTask, useUsers } from "@/hooks/useTasks";
+import { OptionSelect } from "@/components/OptionSelect";
+import { useAssigneeOptions, useCreateTask, useUpdateTask } from "@/hooks/useTasks";
 import {
     DIFFICULTIES,
-    DIFFICULTY_LABELS,
+    DIFFICULTY_OPTIONS,
     PRIORITIES,
-    PRIORITY_LABELS,
+    PRIORITY_OPTIONS,
     type Task,
 } from "@/lib/types";
 
@@ -34,7 +34,7 @@ type FormValues = z.infer<typeof schema>;
 
 const EMPTY: FormValues = {
     title: "",
-    userId: "",
+    userId: "none",
     priority: "medium",
     difficulty: "medium",
     dueDate: "",
@@ -44,7 +44,7 @@ const EMPTY: FormValues = {
 function toFormValues(task: Task): FormValues {
     return {
         title: task.title,
-        userId: task.userId === null ? "" : String(task.userId),
+        userId: task.userId === null ? "none" : String(task.userId),
         priority: task.priority,
         difficulty: task.difficulty,
         dueDate: task.dueDate ?? "",
@@ -55,7 +55,7 @@ function toFormValues(task: Task): FormValues {
 function toFields(values: FormValues) {
     return {
         title: values.title,
-        userId: values.userId === "" ? null : Number(values.userId),
+        userId: values.userId === "none" ? null : Number(values.userId),
         priority: values.priority,
         difficulty: values.difficulty,
         dueDate: values.dueDate === "" ? null : values.dueDate,
@@ -71,13 +71,14 @@ function toFields(values: FormValues) {
 }
 
 export function TaskForm({ task }: { task?: Task }) {
-    const { data: users = [] } = useUsers();
+    const assignees = useAssigneeOptions();
     const create = useCreateTask();
     const update = useUpdateTask();
     const mutation = task ? update : create;
 
     const {
         register,
+        control,
         handleSubmit,
         reset,
         formState: { errors },
@@ -118,14 +119,18 @@ export function TaskForm({ task }: { task?: Task }) {
             <div className="grid grid-cols-2 gap-4">
                 <div className="grid gap-1.5">
                     <Label htmlFor="userId">Assignee</Label>
-                    <NativeSelect id="userId" className="w-full" {...register("userId")}>
-                        <NativeSelectOption value="">Unassigned</NativeSelectOption>
-                        {users.map((user) => (
-                            <NativeSelectOption key={user.id} value={user.id}>
-                                {user.firstName} {user.lastName}
-                            </NativeSelectOption>
-                        ))}
-                    </NativeSelect>
+                    <Controller
+                        control={control}
+                        name="userId"
+                        render={({ field }) => (
+                            <OptionSelect
+                                id="userId"
+                                value={field.value}
+                                options={assignees}
+                                onChange={field.onChange}
+                            />
+                        )}
+                    />
                 </div>
                 <div className="grid gap-1.5">
                     <Label htmlFor="dueDate">Due date</Label>
@@ -133,23 +138,33 @@ export function TaskForm({ task }: { task?: Task }) {
                 </div>
                 <div className="grid gap-1.5">
                     <Label htmlFor="priority">Priority</Label>
-                    <NativeSelect id="priority" className="w-full" {...register("priority")}>
-                        {PRIORITIES.map((priority) => (
-                            <NativeSelectOption key={priority} value={priority}>
-                                {PRIORITY_LABELS[priority]}
-                            </NativeSelectOption>
-                        ))}
-                    </NativeSelect>
+                    <Controller
+                        control={control}
+                        name="priority"
+                        render={({ field }) => (
+                            <OptionSelect
+                                id="priority"
+                                value={field.value}
+                                options={PRIORITY_OPTIONS}
+                                onChange={field.onChange}
+                            />
+                        )}
+                    />
                 </div>
                 <div className="grid gap-1.5">
                     <Label htmlFor="difficulty">Difficulty</Label>
-                    <NativeSelect id="difficulty" className="w-full" {...register("difficulty")}>
-                        {DIFFICULTIES.map((difficulty) => (
-                            <NativeSelectOption key={difficulty} value={difficulty}>
-                                {DIFFICULTY_LABELS[difficulty]}
-                            </NativeSelectOption>
-                        ))}
-                    </NativeSelect>
+                    <Controller
+                        control={control}
+                        name="difficulty"
+                        render={({ field }) => (
+                            <OptionSelect
+                                id="difficulty"
+                                value={field.value}
+                                options={DIFFICULTY_OPTIONS}
+                                onChange={field.onChange}
+                            />
+                        )}
+                    />
                 </div>
             </div>
 
