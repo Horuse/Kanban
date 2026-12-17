@@ -12,7 +12,7 @@ import {
     useSensors,
     type DragEndEvent,
 } from "@dnd-kit/core";
-import { GripVertical, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,25 +30,19 @@ interface CardProps {
 }
 
 const DraggableTask = memo(function DraggableTask({ task, assignee }: CardProps) {
-    const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: task.id });
+    const { listeners, setNodeRef, isDragging } = useDraggable({ id: task.id });
 
     return (
-        <li ref={setNodeRef} className={cn("relative", isDragging && "opacity-40")}>
+        <li
+            ref={setNodeRef}
+            className={cn("cursor-grab touch-none", isDragging && "opacity-40")}
+            {...listeners}
+        >
             <TaskCard task={task} assignee={assignee}>
                 <TaskCard.Title />
                 <TaskCard.Badges />
                 <TaskCard.Footer />
             </TaskCard>
-            <Button
-                variant="ghost"
-                size="icon-xs"
-                aria-label={`Move task: ${task.title}`}
-                className="absolute top-2 right-2"
-                {...attributes}
-                {...listeners}
-            >
-                <GripVertical aria-hidden />
-            </Button>
         </li>
     );
 });

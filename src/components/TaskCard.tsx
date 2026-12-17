@@ -42,7 +42,7 @@ export function UserAvatar({ user, size = 24 }: { user: User | undefined; size?:
 function Root({ task, assignee, children }: TaskCardContext & { children: ReactNode }) {
     return (
         <TaskCardContext value={{ task, assignee }}>
-            <Card size="sm" className="gap-2 px-3">
+            <Card size="sm" className="relative gap-2 px-3">
                 {children}
             </Card>
         </TaskCardContext>
@@ -52,7 +52,11 @@ function Root({ task, assignee, children }: TaskCardContext & { children: ReactN
 function Title() {
     const { task } = useTaskCard();
     return (
-        <Link href={`/tasks/${task.id}`} className="pr-8 font-medium hover:underline">
+        <Link
+            href={`/tasks/${task.id}`}
+            draggable={false}
+            className="font-medium after:absolute after:inset-0 hover:underline"
+        >
             {task.title}
         </Link>
     );
