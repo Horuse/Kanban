@@ -3,11 +3,10 @@
 import { Empty, ErrorMessage, Loading } from "@/components/States";
 import { TaskCard, UserAvatar } from "@/components/TaskCard";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
-import { useTasks, useUserMap } from "@/hooks/useTasks";
+import { useTasksWithUsers } from "@/hooks/useTasks";
 
 export function Members() {
-    const { tasks, isLoading, error, refetch } = useTasks();
-    const users = useUserMap();
+    const { tasks, users, isLoading, error, refetch } = useTasksWithUsers();
 
     useDocumentTitle("Members");
 

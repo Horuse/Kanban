@@ -36,6 +36,17 @@ export function buildTasks(
     );
 }
 
+export function parseTags(value: string) {
+    return [
+        ...new Set(
+            value
+                .split(",")
+                .map((tag) => tag.trim().toLowerCase())
+                .filter(Boolean),
+        ),
+    ];
+}
+
 export function formatDate(iso: string) {
     return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }

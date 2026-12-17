@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { OptionSelect } from "@/components/OptionSelect";
 import { useAssigneeOptions, useUpdateTask } from "@/hooks/useTasks";
+import { parseTags } from "@/lib/tasks";
 import {
     DIFFICULTY_OPTIONS,
     isDifficulty,
@@ -53,14 +54,7 @@ export function TaskSettings({ task }: { task: Task }) {
                     key={task.tags.join(",")}
                     id="tags"
                     defaultValue={task.tags.join(", ")}
-                    onBlur={(event) =>
-                        change({
-                            tags: event.target.value
-                                .split(",")
-                                .map((tag) => tag.trim().toLowerCase())
-                                .filter(Boolean),
-                        })
-                    }
+                    onBlur={(event) => change({ tags: parseTags(event.target.value) })}
                 />
             </div>
 

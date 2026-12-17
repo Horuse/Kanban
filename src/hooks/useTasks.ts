@@ -56,6 +56,12 @@ export function useTasks() {
     };
 }
 
+export function useTasksWithUsers() {
+    const { tasks, isLoading, error, refetch } = useTasks();
+    const users = useUserMap();
+    return { tasks, users, isLoading, error, refetch };
+}
+
 export function useTask(id: string) {
     const overrides = useTasksStore((state) => state.overrides);
     const created = useTasksStore((state) => state.created);

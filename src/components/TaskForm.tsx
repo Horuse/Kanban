@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { OptionSelect } from "@/components/OptionSelect";
+import { parseTags } from "@/lib/tasks";
 import { useAssigneeOptions, useCreateTask, useUpdateTask } from "@/hooks/useTasks";
 import {
     DIFFICULTIES,
@@ -59,14 +60,7 @@ function toFields(values: FormValues) {
         priority: values.priority,
         difficulty: values.difficulty,
         dueDate: values.dueDate === "" ? null : values.dueDate,
-        tags: [
-            ...new Set(
-                values.tags
-                    .split(",")
-                    .map((tag) => tag.trim().toLowerCase())
-                    .filter(Boolean),
-            ),
-        ],
+        tags: parseTags(values.tags),
     };
 }
 

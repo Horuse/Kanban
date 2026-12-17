@@ -11,14 +11,13 @@ import { Empty, ErrorMessage, Loading } from "@/components/States";
 import { Column } from "@/components/Column";
 import { TaskFormDialog } from "@/components/TaskForm";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
-import { useTasks, useUpdateTask, useUserMap } from "@/hooks/useTasks";
+import { useTasksWithUsers, useUpdateTask } from "@/hooks/useTasks";
 import { groupByStatus, sensors, type Columns } from "@/lib/board";
 import { useTasksStore } from "@/lib/store";
 import { STATUSES } from "@/lib/types";
 
 export function Board() {
-    const { tasks, isLoading, error, refetch } = useTasks();
-    const users = useUserMap();
+    const { tasks, users, isLoading, error, refetch } = useTasksWithUsers();
     const update = useUpdateTask();
     const setOrder = useTasksStore((state) => state.setOrder);
     const [search, setSearch] = useState("");
