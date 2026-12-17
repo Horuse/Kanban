@@ -40,11 +40,12 @@ export function useTasks() {
     const overrides = useTasksStore((state) => state.overrides);
     const created = useTasksStore((state) => state.created);
     const removed = useTasksStore((state) => state.removed);
+    const order = useTasksStore((state) => state.order);
     const hydrated = useTasksStore((state) => state.hydrated);
 
     const tasks = useMemo(
-        () => buildTasks(query.data ?? [], overrides, created, removed),
-        [query.data, overrides, created, removed],
+        () => buildTasks(query.data ?? [], overrides, created, removed, order),
+        [query.data, overrides, created, removed, order],
     );
 
     return {
@@ -125,10 +126,17 @@ export function useUpdateTask() {
                 userId: patch.userId === undefined ? undefined : (patch.userId ?? 0),
             });
         },
-        onSuccess: (_result, { task, patch }) => {
+        onMutate: ({ task, patch }) => {
             updateTask(task.id, patch);
-            return queryClient.invalidateQueries({ queryKey: ["todos"] });
         },
+        onError: (_error, { task, patch }) => {
+            const previous: TaskPatch = {};
+            for (const key of Object.keys(patch) as (keyof TaskPatch)[]) {
+                Object.assign(previous, { [key]: task[key] });
+            }
+            updateTask(task.id, previous);
+        },
+        onSettled: () => queryClient.invalidateQueries({ queryKey: ["todos"] }),
     });
 }
 

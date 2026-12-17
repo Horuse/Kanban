@@ -6,12 +6,14 @@ import {
     DragOverlay,
     KeyboardSensor,
     PointerSensor,
-    useDraggable,
+    closestCorners,
     useDroppable,
     useSensor,
     useSensors,
     type DragEndEvent,
 } from "@dnd-kit/core";
+import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +23,7 @@ import { TaskCard } from "@/components/TaskCard";
 import { TaskFormDialog } from "@/components/TaskForm";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useTasks, useUpdateTask, useUserMap } from "@/hooks/useTasks";
+import { useTasksStore } from "@/lib/store";
 import { isStatus, STATUS_LABELS, STATUSES, type Status, type Task, type User } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -30,11 +33,14 @@ interface CardProps {
 }
 
 const DraggableTask = memo(function DraggableTask({ task, assignee }: CardProps) {
-    const { listeners, setNodeRef, isDragging } = useDraggable({ id: task.id });
+    const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+        id: task.id,
+    });
 
     return (
         <li
             ref={setNodeRef}
+            style={{ transform: CSS.Transform.toString(transform), transition }}
             className={cn("cursor-grab touch-none", isDragging && "opacity-40")}
             {...listeners}
         >
@@ -67,15 +73,20 @@ function Column({
                 {STATUS_LABELS[status]}{" "}
                 <span className="text-muted-foreground">{tasks.length}</span>
             </h2>
-            <ul ref={setNodeRef} className="flex min-h-24 flex-col gap-2">
-                {tasks.map((task) => (
-                    <DraggableTask
-                        key={task.id}
-                        task={task}
-                        assignee={task.userId === null ? undefined : users.get(task.userId)}
-                    />
-                ))}
-            </ul>
+            <SortableContext
+                items={tasks.map((task) => task.id)}
+                strategy={verticalListSortingStrategy}
+            >
+                <ul ref={setNodeRef} className="flex min-h-24 flex-col gap-2">
+                    {tasks.map((task) => (
+                        <DraggableTask
+                            key={task.id}
+                            task={task}
+                            assignee={task.userId === null ? undefined : users.get(task.userId)}
+                        />
+                    ))}
+                </ul>
+            </SortableContext>
         </section>
     );
 }
@@ -84,6 +95,7 @@ export function Board() {
     const { tasks, isLoading, error, refetch } = useTasks();
     const users = useUserMap();
     const update = useUpdateTask();
+    const setOrder = useTasksStore((state) => state.setOrder);
     const [search, setSearch] = useState("");
     const [creating, setCreating] = useState(false);
     const [activeId, setActiveId] = useState<string | null>(null);
@@ -110,8 +122,43 @@ export function Board() {
     function handleDragEnd({ active, over }: DragEndEvent) {
         setActiveId(null);
         const task = tasks.find((item) => item.id === active.id);
-        if (task && over && isStatus(String(over.id)) && over.id !== task.status) {
-            update.mutate({ task, patch: { status: String(over.id) as Status } });
+        if (!task || !over || over.id === task.id) {
+            return;
+        }
+
+        const overId = String(over.id);
+        const overTask = tasks.find((item) => item.id === overId);
+        const status = overTask ? overTask.status : overId;
+        if (!isStatus(status)) {
+            return;
+        }
+
+        const sameColumn = tasks.filter((item) => item.status === status).map((item) => item.id);
+        const column = sameColumn.filter((id) => id !== task.id);
+        let index = column.length;
+        if (overTask) {
+            index = column.indexOf(overTask.id);
+            if (
+                sameColumn.indexOf(task.id) !== -1 &&
+                sameColumn.indexOf(task.id) < sameColumn.indexOf(overTask.id)
+            ) {
+                index += 1;
+            }
+        }
+
+        const ids = tasks.map((item) => item.id).filter((id) => id !== task.id);
+        const before = column[index];
+        const position =
+            before !== undefined
+                ? ids.indexOf(before)
+                : column.length > 0
+                  ? ids.indexOf(column[column.length - 1]) + 1
+                  : ids.length;
+        ids.splice(position, 0, task.id);
+        setOrder(ids);
+
+        if (task.status !== status) {
+            update.mutate({ task, patch: { status } });
         }
     }
 
@@ -146,6 +193,7 @@ export function Board() {
             ) : (
                 <DndContext
                     sensors={sensors}
+                    collisionDetection={closestCorners}
                     onDragStart={({ active }) => setActiveId(String(active.id))}
                     onDragEnd={handleDragEnd}
                     onDragCancel={() => setActiveId(null)}

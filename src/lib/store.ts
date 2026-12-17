@@ -7,7 +7,9 @@ interface TasksState {
     overrides: Record<string, TaskPatch>;
     created: Task[];
     removed: string[];
+    order: string[];
     hydrated: boolean;
+    setOrder: (order: string[]) => void;
     addTask: (fields: TaskFields) => void;
     updateTask: (id: string, patch: TaskPatch) => void;
     removeTask: (id: string) => void;
@@ -19,7 +21,10 @@ export const useTasksStore = create<TasksState>()(
             overrides: {},
             created: [],
             removed: [],
+            order: [],
             hydrated: false,
+
+            setOrder: (order) => set({ order }),
 
             addTask: (fields) =>
                 set((state) => ({
@@ -54,7 +59,12 @@ export const useTasksStore = create<TasksState>()(
         {
             name: "kanban-tasks",
             skipHydration: true,
-            partialize: ({ overrides, created, removed }) => ({ overrides, created, removed }),
+            partialize: ({ overrides, created, removed, order }) => ({
+                overrides,
+                created,
+                removed,
+                order,
+            }),
         },
     ),
 );

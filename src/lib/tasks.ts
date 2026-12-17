@@ -25,11 +25,15 @@ export function buildTasks(
     overrides: Record<string, TaskPatch>,
     created: Task[],
     removed: string[],
+    order: string[],
 ): Task[] {
     const fromServer = todos
         .map((todo) => ({ ...taskFromTodo(todo), ...overrides[todo.id] }))
         .filter((task) => !removed.includes(task.id));
-    return [...created, ...fromServer];
+    const rank = new Map(order.map((id, index) => [id, index]));
+    return [...created, ...fromServer].sort(
+        (a, b) => (rank.get(a.id) ?? order.length) - (rank.get(b.id) ?? order.length),
+    );
 }
 
 export function formatDate(iso: string) {
