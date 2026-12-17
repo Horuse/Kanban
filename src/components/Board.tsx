@@ -1,19 +1,11 @@
 "use client";
 
-import { memo, useState } from "react";
-import {
-    DndContext,
-    DragOverlay,
-    KeyboardSensor,
-    PointerSensor,
-    closestCorners,
-    useDroppable,
-    useSensor,
-    useSensors,
-    type DragEndEvent,
-} from "@dnd-kit/core";
-import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+import { memo, useMemo, useState } from "react";
+import { CollisionPriority } from "@dnd-kit/abstract";
+import { KeyboardSensor, PointerActivationConstraints, PointerSensor } from "@dnd-kit/dom";
+import { move } from "@dnd-kit/helpers";
+import { DragDropProvider, useDroppable } from "@dnd-kit/react";
+import { useSortable } from "@dnd-kit/react/sortable";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,26 +16,53 @@ import { TaskFormDialog } from "@/components/TaskForm";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useTasks, useUpdateTask, useUserMap } from "@/hooks/useTasks";
 import { useTasksStore } from "@/lib/store";
-import { isStatus, STATUS_LABELS, STATUSES, type Status, type Task, type User } from "@/lib/types";
+import { STATUS_LABELS, STATUSES, type Status, type Task, type User } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-interface CardProps {
-    task: Task;
-    assignee: User | undefined;
+type Columns = Record<Status, string[]>;
+
+const sensors = [
+    PointerSensor.configure({
+        activationConstraints: (event) =>
+            event.pointerType === "touch"
+                ? [new PointerActivationConstraints.Delay({ value: 250, tolerance: 5 })]
+                : [new PointerActivationConstraints.Distance({ value: 5 })],
+        preventActivation: () => false,
+    }),
+    KeyboardSensor,
+];
+
+function groupByStatus(tasks: Task[]): Columns {
+    const columns: Columns = { todo: [], "in-progress": [], review: [], done: [] };
+    for (const task of tasks) {
+        columns[task.status].push(task.id);
+    }
+    return columns;
 }
 
-const DraggableTask = memo(function DraggableTask({ task, assignee }: CardProps) {
-    const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+interface SortableTaskProps {
+    task: Task;
+    assignee: User | undefined;
+    status: Status;
+    index: number;
+}
+
+const SortableTask = memo(function SortableTask({
+    task,
+    assignee,
+    status,
+    index,
+}: SortableTaskProps) {
+    const { ref, isDragging } = useSortable({
         id: task.id,
+        index,
+        type: "item",
+        accept: "item",
+        group: status,
     });
 
     return (
-        <li
-            ref={setNodeRef}
-            style={{ transform: CSS.Transform.toString(transform), transition }}
-            className={cn("cursor-grab touch-none", isDragging && "opacity-40")}
-            {...listeners}
-        >
+        <li ref={ref} className={cn("cursor-grab", isDragging && "opacity-60")}>
             <TaskCard task={task} assignee={assignee}>
                 <TaskCard.Title />
                 <TaskCard.Badges />
@@ -53,40 +72,47 @@ const DraggableTask = memo(function DraggableTask({ task, assignee }: CardProps)
     );
 });
 
-function Column({
-    status,
-    tasks,
-    users,
-}: {
+interface ColumnProps {
     status: Status;
-    tasks: Task[];
+    ids: string[];
+    tasks: Map<string, Task>;
     users: Map<number, User>;
-}) {
-    const { setNodeRef, isOver } = useDroppable({ id: status });
+}
+
+function Column({ status, ids, tasks, users }: ColumnProps) {
+    const { ref } = useDroppable({
+        id: status,
+        type: "column",
+        accept: "item",
+        collisionPriority: CollisionPriority.Low,
+    });
 
     return (
         <section
+            ref={ref}
             aria-labelledby={`column-${status}`}
-            className={cn("w-72 shrink-0 rounded-xl border p-3", isOver && "border-ring")}
+            className="w-72 shrink-0 rounded-xl border p-3"
         >
             <h2 id={`column-${status}`} className="mb-3 text-sm font-semibold">
-                {STATUS_LABELS[status]}{" "}
-                <span className="text-muted-foreground">{tasks.length}</span>
+                {STATUS_LABELS[status]} <span className="text-muted-foreground">{ids.length}</span>
             </h2>
-            <SortableContext
-                items={tasks.map((task) => task.id)}
-                strategy={verticalListSortingStrategy}
-            >
-                <ul ref={setNodeRef} className="flex min-h-24 flex-col gap-2">
-                    {tasks.map((task) => (
-                        <DraggableTask
-                            key={task.id}
+            <ul className="flex min-h-24 flex-col gap-2">
+                {ids.map((id, index) => {
+                    const task = tasks.get(id);
+                    if (!task) {
+                        return null;
+                    }
+                    return (
+                        <SortableTask
+                            key={id}
                             task={task}
                             assignee={task.userId === null ? undefined : users.get(task.userId)}
+                            status={status}
+                            index={index}
                         />
-                    ))}
-                </ul>
-            </SortableContext>
+                    );
+                })}
+            </ul>
         </section>
     );
 }
@@ -98,12 +124,14 @@ export function Board() {
     const setOrder = useTasksStore((state) => state.setOrder);
     const [search, setSearch] = useState("");
     const [creating, setCreating] = useState(false);
-    const [activeId, setActiveId] = useState<string | null>(null);
+    const [dragged, setDragged] = useState<Columns | null>(null);
 
-    const sensors = useSensors(
-        useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-        useSensor(KeyboardSensor),
-    );
+    const taskById = useMemo(() => new Map(tasks.map((task) => [task.id, task])), [tasks]);
+    const columns = useMemo(() => {
+        const query = search.trim().toLowerCase();
+        return groupByStatus(tasks.filter((task) => task.title.toLowerCase().includes(query)));
+    }, [tasks, search]);
+    const current = dragged ?? columns;
 
     useDocumentTitle("Board");
 
@@ -115,52 +143,22 @@ export function Board() {
         return <ErrorMessage message={error.message} onRetry={() => refetch()} />;
     }
 
-    const query = search.trim().toLowerCase();
-    const visible = tasks.filter((task) => task.title.toLowerCase().includes(query));
-    const activeTask = tasks.find((task) => task.id === activeId);
+    function saveOrder(next: Columns) {
+        const shown = new Set(STATUSES.flatMap((status) => next[status]));
+        const hidden = tasks.map((task) => task.id).filter((id) => !shown.has(id));
+        setOrder([...STATUSES.flatMap((status) => next[status]), ...hidden]);
 
-    function handleDragEnd({ active, over }: DragEndEvent) {
-        setActiveId(null);
-        const task = tasks.find((item) => item.id === active.id);
-        if (!task || !over || over.id === task.id) {
-            return;
-        }
-
-        const overId = String(over.id);
-        const overTask = tasks.find((item) => item.id === overId);
-        const status = overTask ? overTask.status : overId;
-        if (!isStatus(status)) {
-            return;
-        }
-
-        const sameColumn = tasks.filter((item) => item.status === status).map((item) => item.id);
-        const column = sameColumn.filter((id) => id !== task.id);
-        let index = column.length;
-        if (overTask) {
-            index = column.indexOf(overTask.id);
-            if (
-                sameColumn.indexOf(task.id) !== -1 &&
-                sameColumn.indexOf(task.id) < sameColumn.indexOf(overTask.id)
-            ) {
-                index += 1;
+        for (const status of STATUSES) {
+            for (const id of next[status]) {
+                const task = taskById.get(id);
+                if (task && task.status !== status) {
+                    update.mutate({ task, patch: { status } });
+                }
             }
         }
-
-        const ids = tasks.map((item) => item.id).filter((id) => id !== task.id);
-        const before = column[index];
-        const position =
-            before !== undefined
-                ? ids.indexOf(before)
-                : column.length > 0
-                  ? ids.indexOf(column[column.length - 1]) + 1
-                  : ids.length;
-        ids.splice(position, 0, task.id);
-        setOrder(ids);
-
-        if (task.status !== status) {
-            update.mutate({ task, patch: { status } });
-        }
     }
+
+    const isEmpty = STATUSES.every((status) => current[status].length === 0);
 
     return (
         <div className="flex flex-col gap-5">
@@ -188,43 +186,33 @@ export function Board() {
                 </p>
             )}
 
-            {visible.length === 0 ? (
+            {isEmpty ? (
                 <Empty text="No tasks found" />
             ) : (
-                <DndContext
+                <DragDropProvider
                     sensors={sensors}
-                    collisionDetection={closestCorners}
-                    onDragStart={({ active }) => setActiveId(String(active.id))}
-                    onDragEnd={handleDragEnd}
-                    onDragCancel={() => setActiveId(null)}
+                    onDragOver={(event) =>
+                        setDragged((previous) => move(previous ?? columns, event))
+                    }
+                    onDragEnd={(event) => {
+                        if (!event.canceled && dragged) {
+                            saveOrder(dragged);
+                        }
+                        setDragged(null);
+                    }}
                 >
                     <div className="flex gap-4 overflow-x-auto pb-4">
                         {STATUSES.map((status) => (
                             <Column
                                 key={status}
                                 status={status}
-                                tasks={visible.filter((task) => task.status === status)}
+                                ids={current[status]}
+                                tasks={taskById}
                                 users={users}
                             />
                         ))}
                     </div>
-                    <DragOverlay>
-                        {activeTask && (
-                            <TaskCard
-                                task={activeTask}
-                                assignee={
-                                    activeTask.userId === null
-                                        ? undefined
-                                        : users.get(activeTask.userId)
-                                }
-                            >
-                                <TaskCard.Title />
-                                <TaskCard.Badges />
-                                <TaskCard.Footer />
-                            </TaskCard>
-                        )}
-                    </DragOverlay>
-                </DndContext>
+                </DragDropProvider>
             )}
 
             <TaskFormDialog open={creating} onOpenChange={setCreating} />
