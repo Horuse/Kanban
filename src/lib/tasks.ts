@@ -1,4 +1,11 @@
-import { DIFFICULTIES, PRIORITIES, type Task, type TaskPatch, type Todo } from "./types";
+import {
+    DIFFICULTIES,
+    PRIORITIES,
+    type Status,
+    type Task,
+    type TaskPatch,
+    type Todo,
+} from "./types";
 
 export const LOCAL_PREFIX = "local-";
 
@@ -57,4 +64,34 @@ export function isOverdue(task: Task) {
 
 function today() {
     return new Date().toISOString().slice(0, 10);
+}
+
+export interface Workload {
+    userId: number;
+    total: number;
+    byStatus: Record<Status, number>;
+    overdue: number;
+    urgent: number;
+}
+
+export function summarizeWorkload(tasks: Task[]): Workload[] {
+    const result = new Map<number, Workload>();
+    for (const task of tasks) {
+        if (task.userId === null) {
+            continue;
+        }
+        const entry = result.get(task.userId) ?? {
+            userId: task.userId,
+            total: 0,
+            byStatus: { todo: 0, "in-progress": 0, review: 0, done: 0 },
+            overdue: 0,
+            urgent: 0,
+        };
+        entry.total += 1;
+        entry.byStatus[task.status] += 1;
+        entry.overdue += isOverdue(task) ? 1 : 0;
+        entry.urgent += task.priority === "urgent" && task.status !== "done" ? 1 : 0;
+        result.set(task.userId, entry);
+    }
+    return [...result.values()].sort((a, b) => b.total - a.total);
 }
