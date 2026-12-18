@@ -128,3 +128,50 @@
         @apply font-sans;
     }
 }
+
+.editor h1 {
+    @apply mt-4 mb-2 text-2xl font-semibold;
+}
+.editor h2 {
+    @apply mt-4 mb-2 text-xl font-semibold;
+}
+.editor h3 {
+    @apply mt-3 mb-1 text-lg font-semibold;
+}
+.editor p {
+    @apply my-1;
+}
+.editor ul:not([data-type="taskList"]) {
+    @apply list-disc pl-6;
+}
+.editor ol {
+    @apply list-decimal pl-6;
+}
+.editor ul[data-type="taskList"] {
+    @apply list-none pl-0;
+}
+.editor ul[data-type="taskList"] > li {
+    @apply flex items-start gap-2;
+}
+.editor ul[data-type="taskList"] > li > label {
+    @apply mt-1;
+}
+.editor ul[data-type="taskList"] > li > div {
+    @apply flex-1;
+}
+.editor blockquote {
+    @apply border-border text-muted-foreground my-2 border-l-4 pl-4;
+}
+.editor code {
+    @apply bg-muted rounded px-1 py-0.5 font-mono text-sm;
+}
+.editor mark {
+    @apply rounded bg-yellow-300 px-0.5 text-black;
+}
+.editor hr {
+    @apply border-border my-4;
+}
+.editor p.is-editor-empty:first-child::before {
+    @apply text-muted-foreground pointer-events-none float-left h-0;
+    content: attr(data-placeholder);
+}

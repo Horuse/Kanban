@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Empty, ErrorMessage, Loading } from "@/components/States";
-import { TaskEditor } from "@/components/TaskEditor";
+import { TaskEditor } from "@/components/editor/TaskEditor";
 import { TaskFormDialog } from "@/components/TaskForm";
 import { TaskSettings } from "@/components/TaskSettings";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
