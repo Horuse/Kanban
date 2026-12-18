@@ -3,16 +3,14 @@
 import { CollisionPriority } from "@dnd-kit/abstract";
 import { useDroppable } from "@dnd-kit/react";
 import { SortableTask } from "@/components/SortableTask";
-import { STATUS_LABELS, type Status, type Task, type User } from "@/lib/types";
+import { STATUS_LABELS, type Status, type Task } from "@/lib/types";
 
 interface ColumnProps {
     status: Status;
-    ids: string[];
-    tasks: Map<string, Task>;
-    users: Map<number, User>;
+    tasks: Task[];
 }
 
-export function Column({ status, ids, tasks, users }: ColumnProps) {
+export function Column({ status, tasks }: ColumnProps) {
     const { ref } = useDroppable({
         id: status,
         type: "column",
@@ -27,24 +25,13 @@ export function Column({ status, ids, tasks, users }: ColumnProps) {
             className="w-72 shrink-0 rounded-xl border p-3"
         >
             <h2 id={`column-${status}`} className="mb-3 text-sm font-semibold">
-                {STATUS_LABELS[status]} <span className="text-muted-foreground">{ids.length}</span>
+                {STATUS_LABELS[status]}{" "}
+                <span className="text-muted-foreground">{tasks.length}</span>
             </h2>
             <ul className="flex min-h-24 flex-col gap-2">
-                {ids.map((id, index) => {
-                    const task = tasks.get(id);
-                    if (!task) {
-                        return null;
-                    }
-                    return (
-                        <SortableTask
-                            key={id}
-                            task={task}
-                            assignee={task.userId === null ? undefined : users.get(task.userId)}
-                            status={status}
-                            index={index}
-                        />
-                    );
-                })}
+                {tasks.map((task, index) => (
+                    <SortableTask key={task.id} task={task} status={status} index={index} />
+                ))}
             </ul>
         </section>
     );

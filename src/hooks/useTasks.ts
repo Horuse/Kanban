@@ -56,12 +56,6 @@ export function useTasks() {
     };
 }
 
-export function useTasksWithUsers() {
-    const { tasks, isLoading, error, refetch } = useTasks();
-    const users = useUserMap();
-    return { tasks, users, isLoading, error, refetch };
-}
-
 export function useTask(id: string) {
     const overrides = useTasksStore((state) => state.overrides);
     const created = useTasksStore((state) => state.created);
@@ -78,12 +72,10 @@ export function useTask(id: string) {
         enabled: valid && !isLocal,
     });
 
-    let task: Task | null = null;
-    if (isLocal) {
-        task = created.find((item) => item.id === id) ?? null;
-    } else if (query.data) {
-        task = { ...taskFromTodo(query.data), ...overrides[id] };
-    }
+    const base = isLocal
+        ? created.find((item) => item.id === id)
+        : query.data && taskFromTodo(query.data);
+    const task: Task | null = base ? { ...base, ...overrides[id] } : null;
 
     return {
         task,
@@ -119,11 +111,7 @@ export function useUpdateTask() {
 
     return useMutation({
         mutationFn: async ({ task, patch }: { task: Task; patch: TaskPatch }) => {
-            const changesServerData =
-                patch.title !== undefined ||
-                patch.status !== undefined ||
-                patch.userId !== undefined;
-            if (task.local || !changesServerData) {
+            if (task.local) {
                 return;
             }
             await api.updateTodo(Number(task.id), {
@@ -135,13 +123,7 @@ export function useUpdateTask() {
         onMutate: ({ task, patch }) => {
             updateTask(task.id, patch);
         },
-        onError: (_error, { task, patch }) => {
-            const previous: TaskPatch = {};
-            for (const key of Object.keys(patch) as (keyof TaskPatch)[]) {
-                Object.assign(previous, { [key]: task[key] });
-            }
-            updateTask(task.id, previous);
-        },
+        onError: (_error, { task }) => updateTask(task.id, task),
         onSettled: () => queryClient.invalidateQueries({ queryKey: ["todos"] }),
     });
 }

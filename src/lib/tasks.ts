@@ -34,13 +34,11 @@ export function buildTasks(
     removed: string[],
     order: string[],
 ): Task[] {
-    const fromServer = todos
-        .map((todo) => ({ ...taskFromTodo(todo), ...overrides[todo.id] }))
-        .filter((task) => !removed.includes(task.id));
     const rank = new Map(order.map((id, index) => [id, index]));
-    return [...created, ...fromServer].sort(
-        (a, b) => (rank.get(a.id) ?? order.length) - (rank.get(b.id) ?? order.length),
-    );
+    return [...created, ...todos.map(taskFromTodo)]
+        .filter((task) => !removed.includes(task.id))
+        .map((task) => ({ ...task, ...overrides[task.id] }))
+        .sort((a, b) => (rank.get(a.id) ?? order.length) - (rank.get(b.id) ?? order.length));
 }
 
 export function parseTags(value: string) {

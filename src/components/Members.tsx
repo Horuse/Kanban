@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Empty, ErrorMessage, Loading } from "@/components/States";
 import { UserAvatar } from "@/components/TaskCard";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
-import { useTasksWithUsers } from "@/hooks/useTasks";
+import { useTasks, useUserMap } from "@/hooks/useTasks";
 import { summarizeWorkload, type Workload } from "@/lib/tasks";
 import { STATUS_LABELS, STATUSES, type Status } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -47,7 +47,8 @@ function WorkloadBar({ workload }: { workload: Workload }) {
 }
 
 export function Members() {
-    const { tasks, users, isLoading, error, refetch } = useTasksWithUsers();
+    const { tasks, isLoading, error, refetch } = useTasks();
+    const users = useUserMap();
     const [search, setSearch] = useState("");
 
     useDocumentTitle("Members");

@@ -3,22 +3,18 @@
 import { memo } from "react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { TaskCard } from "@/components/TaskCard";
-import type { Status, Task, User } from "@/lib/types";
+import { useUserMap } from "@/hooks/useTasks";
+import type { Status, Task } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface SortableTaskProps {
     task: Task;
-    assignee: User | undefined;
     status: Status;
     index: number;
 }
 
-export const SortableTask = memo(function SortableTask({
-    task,
-    assignee,
-    status,
-    index,
-}: SortableTaskProps) {
+export const SortableTask = memo(function SortableTask({ task, status, index }: SortableTaskProps) {
+    const users = useUserMap();
     const { ref, isDragging } = useSortable({
         id: task.id,
         index,
@@ -29,7 +25,10 @@ export const SortableTask = memo(function SortableTask({
 
     return (
         <li ref={ref} className={cn("cursor-grab", isDragging && "opacity-60")}>
-            <TaskCard task={task} assignee={assignee}>
+            <TaskCard
+                task={task}
+                assignee={task.userId === null ? undefined : users.get(task.userId)}
+            >
                 <TaskCard.Title />
                 <TaskCard.Badges />
                 <TaskCard.Footer />

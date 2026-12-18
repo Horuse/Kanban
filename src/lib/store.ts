@@ -35,26 +35,11 @@ export const useTasksStore = create<TasksState>()(
                 })),
 
             updateTask: (id, patch) =>
-                set((state) =>
-                    id.startsWith(LOCAL_PREFIX)
-                        ? {
-                              created: state.created.map((task) =>
-                                  task.id === id ? { ...task, ...patch } : task,
-                              ),
-                          }
-                        : {
-                              overrides: {
-                                  ...state.overrides,
-                                  [id]: { ...state.overrides[id], ...patch },
-                              },
-                          },
-                ),
-
-            removeTask: (id) =>
                 set((state) => ({
-                    removed: [...state.removed, id],
-                    created: state.created.filter((task) => task.id !== id),
+                    overrides: { ...state.overrides, [id]: { ...state.overrides[id], ...patch } },
                 })),
+
+            removeTask: (id) => set((state) => ({ removed: [...state.removed, id] })),
         }),
         {
             name: "kanban-tasks",

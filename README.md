@@ -57,7 +57,6 @@ graph TD
     TaskDetail --> TaskSettings
     TaskDetail --> TaskFormDialog
 
-    Members --> TaskCard
     TaskForm --> OptionSelect
     TaskSettings --> OptionSelect
 ```
@@ -95,19 +94,19 @@ src/
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | E      | Компоненти з props, `useState`/`useEffect`, списки з `key`, контрольований пошук, lint і Prettier                                          |
 | D      | Динамічний маршрут `[id]`, `not-found`, окремий модуль `lib/api.ts`, loading/error/empty, скасування через `signal`, `NEXT_PUBLIC_API_URL` |
-| C      | Кастомні хуки (`useTasksWithUsers`, `useAssigneeOptions`), RHF + Zod з `aria-invalid` і `aria-describedby`, POST/PUT/DELETE                |
+| C      | Кастомні хуки (`useBoard`, `useAssigneeOptions`, `useDocumentTitle`), RHF + Zod з `aria-invalid` і `aria-describedby`, POST/PUT/DELETE     |
 | B      | Zustand (`lib/store.ts`), патерн Compound Components (`TaskCard`)                                                                          |
 | A      | TanStack Query (`queryKey`, мутації, інвалідація, optimistic update), `React.memo`, Vitest + RTL, `strict` без `any`                       |
 
 ### Compound Components: `TaskCard`
 
-`TaskCard` дає контекст із задачею та виконавцем, а `TaskCard.Title`, `TaskCard.Badges` і `TaskCard.Footer` читають його без прокидання props. Дошка показує повну картку, а `/members` лише заголовок і бейджі. Без патерна вийшов би один компонент із набором булевих props (`showFooter`, `compact`).
+`TaskCard` дає контекст із задачею та виконавцем, а `TaskCard.Title`, `TaskCard.Badges` і `TaskCard.Footer` читають його без прокидання props. Картка використовується на дошці в `SortableTask`. Без патерна вийшов би один компонент із набором булевих props (`showFooter`, `compact`).
 
 ### Кастомні хуки
 
-- `useTasksWithUsers` об'єднує задачі та мапу користувачів. Раніше `Board` і `Members` робили це окремо.
+- `useBoard` тримає стан дошки: пошук, колонки, перетягування та збереження порядку. `Board` лишається лише розміткою.
 - `useAssigneeOptions` будує список виконавців для двох форм.
-- `useDocumentTitle` оновлює заголовок вкладки.
+- `useDocumentTitle` оновлює заголовок вкладки, використовується в трьох компонентах.
 
 ### Мемоізація
 
@@ -128,3 +127,12 @@ src/
 ### Тести
 
 `npm test`. Перевіряються модуль API (мок `fetch`, передача `signal`, `ApiError`) і форма (`aria-invalid`, POST, помилка сервера).
+
+## Використання AI
+
+Для чого використовувався AI:
+
+- Написання тестів і налаштування тестового середовища.
+- Пошук і виправлення багів, наприклад перетягування карток у dnd-kit і розмітка списку завдань у Tiptap.
+- Питання щодо роботи з бібліотеками та їхніми API.
+- Markdown у README і діаграми Mermaid.
