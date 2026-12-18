@@ -2,8 +2,7 @@
 
 Дошка задач на Next.js (App Router). Дані беруться з [DummyJSON](https://dummyjson.com) (`todos`, `users`).
 
-- Демо:
-- Репозиторій:
+- Демо: https://kanban-pi-lac.vercel.app/
 
 ## Запуск
 
