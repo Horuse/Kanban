@@ -37,3 +37,13 @@ describe("summarizeWorkload", () => {
         });
     });
 });
+
+describe("isTaskId", () => {
+    it("accepts server ids and local ids only", async () => {
+        const { isTaskId } = await import("./tasks");
+        expect(["5", "24", "local-1797537712995"].every(isTaskId)).toBe(true);
+        expect(["abc", "0", "-1", "1e2", "5.5", "local-", "local-x", ""].some(isTaskId)).toBe(
+            false,
+        );
+    });
+});

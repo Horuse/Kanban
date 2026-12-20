@@ -9,6 +9,10 @@ import {
 
 export const LOCAL_PREFIX = "local-";
 
+export function isTaskId(id: string) {
+    return /^[1-9]\d*$/.test(id) || new RegExp(`^${LOCAL_PREFIX}\\d+$`).test(id);
+}
+
 const OPEN_STATUSES = ["todo", "in-progress", "review"] as const;
 const TAGS = ["frontend", "backend", "design", "bug", "docs", "research"];
 

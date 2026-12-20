@@ -30,6 +30,7 @@ export function TaskEditor({ value, onChange }: TaskEditorProps) {
         ],
         content: value,
         immediatelyRender: false,
+        shouldRerenderOnTransaction: true,
         editorProps: {
             attributes: {
                 "aria-label": "Task description",

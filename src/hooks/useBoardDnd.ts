@@ -1,25 +1,23 @@
-import { useMemo, useState, type ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 import { move } from "@dnd-kit/helpers";
 import type { DragDropProvider } from "@dnd-kit/react";
-import { useTasks, useUpdateTask } from "@/hooks/useTasks";
-import { groupByStatus, type Columns } from "@/lib/board";
+import { useUpdateTask } from "@/hooks/useTasks";
+import type { Columns } from "@/lib/board";
 import { useTasksStore } from "@/lib/store";
-import { STATUSES } from "@/lib/types";
+import { STATUSES, type Task } from "@/lib/types";
 
 type ProviderProps = ComponentProps<typeof DragDropProvider>;
 
-export function useBoard() {
-    const { tasks, isLoading, error, refetch } = useTasks();
+interface Source {
+    tasks: Task[];
+    taskById: Map<string, Task>;
+    columns: Columns;
+}
+
+export function useBoardDnd({ tasks, taskById, columns }: Source) {
     const update = useUpdateTask();
     const setOrder = useTasksStore((state) => state.setOrder);
-    const [search, setSearch] = useState("");
     const [dragged, setDragged] = useState<Columns | null>(null);
-
-    const taskById = useMemo(() => new Map(tasks.map((task) => [task.id, task])), [tasks]);
-    const columns = useMemo(() => {
-        const query = search.trim().toLowerCase();
-        return groupByStatus(tasks.filter((task) => task.title.toLowerCase().includes(query)));
-    }, [tasks, search]);
 
     const current = dragged ?? columns;
     const view = STATUSES.map((status) => ({
@@ -52,16 +50,5 @@ export function useBoard() {
         setDragged(null);
     };
 
-    return {
-        view,
-        isEmpty: view.every((column) => column.tasks.length === 0),
-        isLoading,
-        error,
-        refetch,
-        moveError: update.error,
-        search,
-        setSearch,
-        onDragOver,
-        onDragEnd,
-    };
+    return { view, moveError: update.error, onDragOver, onDragEnd };
 }

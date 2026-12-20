@@ -24,7 +24,7 @@ export const SortableTask = memo(function SortableTask({ task, status, index }: 
     });
 
     return (
-        <li ref={ref} className={cn("cursor-grab", isDragging && "opacity-60")}>
+        <li ref={ref} role="listitem" className={cn("cursor-grab", isDragging && "opacity-60")}>
             <TaskCard
                 task={task}
                 assignee={task.userId === null ? undefined : users.get(task.userId)}

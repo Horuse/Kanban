@@ -1,8 +1,9 @@
 import { useMemo } from "react";
+import { useShallow } from "zustand/react/shallow";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useTasksStore } from "@/lib/store";
-import { buildTasks, LOCAL_PREFIX, taskFromTodo } from "@/lib/tasks";
+import { buildTasks, isTaskId, LOCAL_PREFIX, taskFromTodo } from "@/lib/tasks";
 import type { Task, TaskFields, TaskPatch } from "@/lib/types";
 
 export function useUsers() {
@@ -32,16 +33,24 @@ export function useAssigneeOptions() {
     );
 }
 
+function useOverlay() {
+    return useTasksStore(
+        useShallow(({ overrides, created, removed, order, hydrated }) => ({
+            overrides,
+            created,
+            removed,
+            order,
+            hydrated,
+        })),
+    );
+}
+
 export function useTasks() {
     const query = useQuery({
         queryKey: ["todos", "list"],
         queryFn: ({ signal }) => api.getTodos(signal),
     });
-    const overrides = useTasksStore((state) => state.overrides);
-    const created = useTasksStore((state) => state.created);
-    const removed = useTasksStore((state) => state.removed);
-    const order = useTasksStore((state) => state.order);
-    const hydrated = useTasksStore((state) => state.hydrated);
+    const { overrides, created, removed, order, hydrated } = useOverlay();
 
     const tasks = useMemo(
         () => buildTasks(query.data ?? [], overrides, created, removed, order),
@@ -57,14 +66,11 @@ export function useTasks() {
 }
 
 export function useTask(id: string) {
-    const overrides = useTasksStore((state) => state.overrides);
-    const created = useTasksStore((state) => state.created);
-    const removed = useTasksStore((state) => state.removed);
-    const hydrated = useTasksStore((state) => state.hydrated);
+    const { overrides, created, removed, hydrated } = useOverlay();
 
     const isLocal = id.startsWith(LOCAL_PREFIX);
     const todoId = Number(id);
-    const valid = isLocal || (Number.isInteger(todoId) && todoId > 0);
+    const valid = isTaskId(id);
 
     const query = useQuery({
         queryKey: ["todos", "detail", todoId],
@@ -85,6 +91,11 @@ export function useTask(id: string) {
         error: query.error,
         refetch: query.refetch,
     };
+}
+
+export function useSaveDescription() {
+    const updateTask = useTasksStore((state) => state.updateTask);
+    return (id: string, description: string) => updateTask(id, { description });
 }
 
 export function useCreateTask() {
